@@ -23,9 +23,6 @@ A native macOS autonomous coding assistant environment designed for a modern wor
 ### 2. Modular Multi-Pane Workspace
 <p align="center">
   <img width="1704" height="878" alt="Screenshot 2026-11-28 at 4 23 34 PM" src="https://github.com/user-attachments/assets/bc10de10-1028-4ae3-aada-1d5c4d92c8ac" />
-
-  <br />
-  <em>🖥️ Cohesive multi-pane developer environment with file tree, code viewer, and interactive terminal drawer.</em>
 </p>
 
 ---
