@@ -7,17 +7,8 @@
 
 A native macOS autonomous coding assistant environment designed for a modern workflow. 
 
-Inspired by the iconic dark cosmic aesthetic and XMB carousel of the PlayStation 2, the workspace pairs nostalgic console visuals with modern developer power: zero-idle CPU overhead, continuation-gated file mutations, an interactive 2D system architect canvas, and local or remote LLM inference.
 
 ---
-
-<!-- IMAGE PLACEHOLDER: HERO -->
-<p align="center">
-<img width="860" height="468" alt="Screenshot 2026-11-28 at 4 19 07 PM" src="https://github.com/user-attachments/assets/8c27ab25-b832-4e6b-8f48-1cf865e0437b" />
-</p>
-
----
-
 
 ## Key Features
 
