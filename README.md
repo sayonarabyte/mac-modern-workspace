@@ -12,12 +12,13 @@ Inspired by the iconic dark cosmic aesthetic and XMB carousel of the PlayStation
 
 <!-- IMAGE PLACEHOLDER: HERO -->
 <p align="center">
-  <img src="assets/screenshots/hero-workspace.png" alt="PS2 Cosmic Agent Workspace Hero View" width="100%" />
+<img width="860" height="468" alt="Screenshot 2026-11-28 at 4 19 07 PM" src="https://github.com/user-attachments/assets/8c27ab25-b832-4e6b-8f48-1cf865e0437b" />
   <br />
   <em>✨ Multi-pane developer workspace running the dark cosmic nebula background, code viewer, live agent chat, and embedded terminal drawer.</em>
 </p>
 
 ---
+
 
 ## Key Features
 
