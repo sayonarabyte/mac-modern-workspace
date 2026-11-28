@@ -42,7 +42,11 @@ A native macOS autonomous coding assistant environment designed for a modern wor
 
 
 ###  5. Settings, Customization & LLM Routing
-<img width="856" height="469" alt="Screenshot 2026-11-28 at 4 19 20 PM copy" src="https://github.com/user-attachments/assets/f8c9ea73-d158-495c-8680-ec35808514ef" />
+<p align="center">
+  <img width="856" height="469" alt="Screenshot 2026-11-28 at 4 19 20 PM copy" src="https://github.com/user-attachments/assets/f8c9ea73-d158-495c-8680-ec35808514ef" />
+  <br />
+</p>
+
 
 
 ## ⌨️ Essential Keyboard Shortcuts
