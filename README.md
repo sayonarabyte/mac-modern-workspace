@@ -27,7 +27,6 @@ Navigate across your projects, recent files, skills, backups, and settings using
 * **Translucent Project Initializer**: In-window modal overlay verifying folder cleanliness, seeding architectural specs, and isolating keyboard events.
 * **Real-Time Ribbon Diagnostics**: Dynamic `LLM READY` / `LLM OFFLINE` indicator and live hardware clocks.
 
-<!-- IMAGE PLACEHOLDER: HOME DECK CAROUSEL -->
 <p align="center">
   <img width="1701" height="937" alt="Screenshot 2026-11-28 at 4 18 42 PM" src="https://github.com/user-attachments/assets/bdd8780f-8f9e-4a9b-bdf0-7c69bca3567e" />
 
@@ -36,13 +35,6 @@ Navigate across your projects, recent files, skills, backups, and settings using
 ---
 
 ### 2. Modular Multi-Pane Workspace
-A flexible, high-density development workspace equipped with:
-* **Directory Tree Navigator**: File explorer with language-specific SF Symbol badges and color distinctions.
-* **Syntax Code Viewer**: Monospaced line-numbered source editor with automatic agent target file focus.
-* **Interactive Terminal Drawer**: Collapsible `/bin/zsh` terminal with command history and ANSI sequence sanitization.
-* **Dynamic Pane Controls**: Move, close, or restore panes anytime from the native menu bar or view dropdown.
-
-<!-- IMAGE PLACEHOLDER: MULTI-PANE WORKSPACE -->
 <p align="center">
   <img width="1704" height="878" alt="Screenshot 2026-11-28 at 4 23 34 PM" src="https://github.com/user-attachments/assets/bc10de10-1028-4ae3-aada-1d5c4d92c8ac" />
 
@@ -53,13 +45,7 @@ A flexible, high-density development workspace equipped with:
 ---
 
 ###  3. 2D Hierarchical Editor Space & Architect Canvas
-A spatial architecture workbench rendering system topographies against the cosmic nebula:
-* **Two-Tier Depth Hierarchy**: Macro-architecture subsystems (Tier 0) with drill-down into constituent mechanisms (Tier 1) enclosed by margin boundary rails.
-* **60 FPS Metal Splines**: Directional cubic Bézier dataflow cables rendered with zero view-tree invalidation overhead.
-* **Magnetic Port Snapping**: Isolated circular hit zones with magnetic snapping and bidirectional wire preview.
-* **Autonomous LLM Graph Proposals**: Agents inspect components and propose topological refactorings with atomic visual diff review and `⌘ Z` undo.
 
-<!-- IMAGE PLACEHOLDER: EDITOR SPACE CANVAS -->
 <p align="center">
   <img width="1114" height="798" alt="Screenshot 2026-11-28 at 4 49 02 PM" src="https://github.com/user-attachments/assets/604319bc-aea0-42f0-aeec-d13c56d283e4" />
   <br />
