@@ -2,6 +2,14 @@ import SwiftUI
 import Foundation
 import AgentCore
 
+public enum WorkspaceOnboardingState: Sendable, Equatable {
+    case idle
+    case awaitingDesignChoice(projectName: String, projectDescription: String)
+    case generatingSpecification
+    case specCompleted(specPath: String, summary: String)
+    case implementing
+}
+
 @Observable
 @MainActor
 public final class WorkspaceViewModel {
@@ -17,8 +25,11 @@ public final class WorkspaceViewModel {
     public var selectedFileURL: URL?
     public var currentFileContent: String = ""
     public var pendingProposal: DiffProposal?
+    public var pendingGraphProposal: GraphDiffProposal?
     public var layoutState: WorkspaceLayoutState
     public var terminalRunner: WorkspaceTerminalRunner
+    public var onboardingState: WorkspaceOnboardingState = .idle
+    public var editorSpaceVM: EditorSpaceViewModel
 
     private var engine: AgentEngine
     @ObservationIgnored
@@ -26,18 +37,19 @@ public final class WorkspaceViewModel {
 
     public init(workspaceURL: URL, llmClient: (any LLMStreamingClientProtocol)? = nil) {
         self.workspaceURL = workspaceURL
+        let settings = AppSettingsStore.shared.load().inference
         let client: any LLMStreamingClientProtocol
         if let custom = llmClient {
             client = custom
         } else {
-            let settings = AppSettingsStore.shared.load().inference
             let apiKey = AppSettingsStore.shared.getApiKey()
             let baseURL = URL(string: settings.baseURL) ?? URL(string: "http://localhost:11434/v1")!
             client = OllamaSSEClient(baseURL: baseURL, model: settings.model, apiKey: apiKey)
         }
-        self.engine = AgentEngine(projectRoot: workspaceURL, llmClient: client)
+        self.engine = AgentEngine(projectRoot: workspaceURL, llmClient: client, maxTurns: settings.maxTurns)
         self.layoutState = WorkspaceLayoutState()
         self.terminalRunner = WorkspaceTerminalRunner(workspaceURL: workspaceURL)
+        self.editorSpaceVM = EditorSpaceViewModel(projectRootURL: workspaceURL)
         startListening()
         refreshFiles()
     }
@@ -48,15 +60,35 @@ public final class WorkspaceViewModel {
         let apiKey = AppSettingsStore.shared.getApiKey()
         let baseURL = URL(string: settings.baseURL) ?? URL(string: "http://localhost:11434/v1")!
         let client = OllamaSSEClient(baseURL: baseURL, model: settings.model, apiKey: apiKey)
-        self.engine = AgentEngine(projectRoot: url, llmClient: client)
+        self.engine = AgentEngine(projectRoot: url, llmClient: client, maxTurns: settings.maxTurns)
         self.terminalRunner = WorkspaceTerminalRunner(workspaceURL: url)
+        self.editorSpaceVM = EditorSpaceViewModel(projectRootURL: url)
         self.messages.removeAll()
         self.toolLogs.removeAll()
         self.pendingProposal = nil
+        self.pendingGraphProposal = nil
         self.selectedFileURL = nil
         self.currentFileContent = ""
         startListening()
         refreshFiles()
+    }
+
+    public func approveGraphProposal(_ proposal: GraphDiffProposal) {
+        self.pendingGraphProposal = nil
+        self.statusText = "Applying architectural proposal..."
+        editorSpaceVM.applyGraphDiff(proposal)
+        Task {
+            await engine.submitApproval(id: proposal.id, decision: .approved)
+            self.refreshFiles()
+        }
+    }
+
+    public func rejectGraphProposal(_ proposal: GraphDiffProposal, reason: String = "Rejected by user") {
+        self.pendingGraphProposal = nil
+        self.statusText = "Architectural proposal rejected."
+        Task {
+            await engine.submitApproval(id: proposal.id, decision: .rejected(reason: reason))
+        }
     }
 
     public func selectFile(url: URL) {
@@ -119,15 +151,17 @@ public final class WorkspaceViewModel {
         }
     }
 
-    public func submitPrompt() {
-        let text = promptText.trimmingCharacters(in: .whitespacesAndNewlines)
+    public func submitPrompt(_ explicitText: String? = nil) {
+        let text = (explicitText ?? promptText).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isExecuting else { return }
 
         isExecuting = true
         currentTurn = 1
         statusText = "Agent is thinking..."
         messages.append(ChatMessage(role: .user, content: text))
-        promptText = ""
+        if explicitText == nil {
+            promptText = ""
+        }
 
         Task {
             let settings = AppSettingsStore.shared.load().inference
@@ -135,6 +169,7 @@ public final class WorkspaceViewModel {
             let baseURL = URL(string: settings.baseURL) ?? URL(string: "http://localhost:11434/v1")!
             let updatedClient = OllamaSSEClient(baseURL: baseURL, model: settings.model, apiKey: apiKey)
             await engine.updateLLMClient(updatedClient)
+            await engine.updateMaxTurns(settings.maxTurns)
 
             do {
                 try await engine.submitPrompt(text)
@@ -148,6 +183,39 @@ public final class WorkspaceViewModel {
             currentTurn = 0
             refreshFiles()
         }
+    }
+
+    public func startArchitectureSpecification(projectName: String, description: String) {
+        self.onboardingState = .generatingSpecification
+        self.statusText = "Drafting formal architecture specification..."
+
+        let architectPrompt = """
+        You are the lead software architect.
+        Review the project charter in README.md:
+        Project: \(projectName)
+        Description: \(description)
+
+        Draft a comprehensive formal technical architecture specification in 'docs/designs/spec.md'.
+        Include:
+        1. System Overview & Invariants
+        2. Component Architecture & Data Flow
+        3. Storage & Schema Models
+        4. Phased Implementation Milestones
+
+        Update README.md to link to docs/designs/spec.md under a '## Architecture' section.
+        Keep your response concise and stay within a 2000-token budget.
+        """
+        submitPrompt(architectPrompt)
+    }
+
+    public func confirmStartImplementation() {
+        self.onboardingState = .implementing
+        self.statusText = "Starting Milestone 1 implementation..."
+        submitPrompt("Proceed with Milestone 1 of the implementation plan defined in docs/designs/spec.md.")
+    }
+
+    public func dismissOnboardingToIdle() {
+        self.onboardingState = .idle
     }
 
     public func cancel() {
@@ -207,11 +275,32 @@ public final class WorkspaceViewModel {
                     let targetURL = self.workspaceURL.appendingPathComponent(proposal.relativePath)
                     self.selectFile(url: targetURL)
 
+                case .graphApprovalRequired(let proposal):
+                    self.pendingGraphProposal = proposal
+                    self.statusText = "Architecture modification proposal pending approval"
+                    if !self.layoutState.isPaneVisible(.editorSpace) {
+                        self.layoutState.togglePane(.editorSpace)
+                    }
+
                 case .turnFinished:
                     self.currentTurn = 0
-                    self.statusText = "Ready"
                     self.isExecuting = false
                     await self.syncMessages()
+                    if self.onboardingState == .generatingSpecification {
+                        self.refreshFiles()
+                        let specURL = self.workspaceURL.appendingPathComponent("docs/designs/spec.md")
+                        if FileManager.default.fileExists(atPath: specURL.path) {
+                            self.selectFile(url: specURL)
+                            self.onboardingState = .specCompleted(specPath: "docs/designs/spec.md", summary: "Formal specification generated in docs/designs/spec.md.")
+                        } else {
+                            let readmeURL = self.workspaceURL.appendingPathComponent("README.md")
+                            self.selectFile(url: readmeURL)
+                            self.onboardingState = .specCompleted(specPath: "README.md", summary: "Formal specification generated in README.md.")
+                        }
+                        self.statusText = "Specification ready for review"
+                    } else {
+                        self.statusText = "Ready"
+                    }
 
                 case .maxTurnsReached(let maxTurns):
                     self.currentTurn = 0

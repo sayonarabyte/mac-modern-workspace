@@ -4,10 +4,9 @@ import AgentCore
 public enum XMBItem: Int, CaseIterable, Identifiable {
     case activeWorkspace = 0
     case addWorkspace = 1
-    case agentWorkspace = 2
-    case skillWorkshop = 3
-    case systemBackups = 4
-    case settings = 5
+    case skillWorkshop = 2
+    case systemBackups = 3
+    case settings = 4
 
     public var id: Int { rawValue }
 
@@ -15,7 +14,6 @@ public enum XMBItem: Int, CaseIterable, Identifiable {
         switch self {
         case .activeWorkspace: return "Selected Project"
         case .addWorkspace: return "New Project"
-        case .agentWorkspace: return "Coding Agent"
         case .skillWorkshop: return "Skill Workshop"
         case .systemBackups: return "System Backups"
         case .settings: return "Settings"
@@ -26,7 +24,6 @@ public enum XMBItem: Int, CaseIterable, Identifiable {
         switch self {
         case .activeWorkspace: return "display"
         case .addWorkspace: return "folder.badge.plus"
-        case .agentWorkspace: return "terminal.fill"
         case .skillWorkshop: return "square.grid.3x3.fill"
         case .systemBackups: return "opticaldisc.fill"
         case .settings: return "gearshape.fill"
@@ -147,7 +144,7 @@ public struct HomeDeckView: View {
                                             Image(systemName: "internaldrive.fill")
                                                 .font(.system(size: max(8, 10 * scale)))
                                             Text("PROJECTS (\(viewModel.knownWorkspaces.count))")
-                                                .font(.system(size: max(8, 9.5 * scale), design: .monospaced).bold())
+                                                .font(.system(size: max(8, 10 * scale)))
                                         }
                                         .padding(.horizontal, round(8 * scale))
                                         .padding(.vertical, round(4 * scale))
@@ -168,7 +165,7 @@ public struct HomeDeckView: View {
                                             Image(systemName: "folder.fill")
                                                 .font(.system(size: max(8, 10 * scale)))
                                             Text("FILES IN DIR (\(viewModel.selectedWorkspaceFiles.count))")
-                                                .font(.system(size: max(8, 9.5 * scale), design: .monospaced).bold())
+                                                .font(.system(size: max(8, 10 * scale)))
                                         }
                                         .padding(.horizontal, round(8 * scale))
                                         .padding(.vertical, round(4 * scale))
@@ -196,7 +193,7 @@ public struct HomeDeckView: View {
                                     }) {
                                         HStack(spacing: 4) {
                                             Text("OPEN WORKSPACE")
-                                                .font(.system(size: max(8, 9.5 * scale), design: .monospaced).bold())
+                                                .font(.system(size: max(8, 10 * scale)))
                                             Image(systemName: "arrow.right")
                                                 .font(.system(size: max(8, 9 * scale), weight: .bold))
                                         }
@@ -421,7 +418,26 @@ public struct HomeDeckView: View {
                         .padding(.bottom, round(18 * scale))
                     }
                 }
+
+                // In-Window Modal Creation Overlay with true background semi-transparency
+                if viewModel.isCreateProjectSheetPresented {
+                    Color.black.opacity(0.35)
+                        .ignoresSafeArea()
+                        .onTapGesture {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                viewModel.isCreateProjectSheetPresented = false
+                            }
+                        }
+
+                    let cardWidth = round(w * (2.0 / 3.0))
+                    let cardHeight = round(h * (2.0 / 3.0))
+
+                    PS2NewProjectSheetView(viewModel: viewModel)
+                        .frame(width: cardWidth, height: cardHeight)
+                        .transition(.scale(scale: 0.96).combined(with: .opacity))
+                }
             }
+            .animation(.easeInOut(duration: 0.2), value: viewModel.isCreateProjectSheetPresented)
         }
         .onAppear {
             setupKeyboardMonitor()
@@ -446,8 +462,6 @@ public struct HomeDeckView: View {
         switch item {
         case .activeWorkspace:
             return "Browse local project directories and launch an autonomous coding agent session."
-        case .agentWorkspace:
-            return "Launch the multi-turn coding agent to autonomously inspect files, execute terminal tools, and stream code edits."
         case .skillWorkshop:
             return "Customize and inspect declarative agent skill manifests to extend autonomous tool workflows."
         case .addWorkspace:
@@ -472,16 +486,10 @@ public struct HomeDeckView: View {
             } else {
                 viewModel.openFolderDialog()
             }
-        case .agentWorkspace:
-            if let selected = viewModel.selectedWorkspace {
-                viewModel.selectWorkspace(url: selected)
-            } else {
-                viewModel.activeTab = .workspace
-            }
         case .skillWorkshop:
             viewModel.activeTab = .workshop
         case .addWorkspace:
-            viewModel.openFolderDialog()
+            viewModel.isCreateProjectSheetPresented = true
         case .systemBackups:
             viewModel.activeTab = .workspace
         case .settings:
@@ -495,6 +503,16 @@ public struct HomeDeckView: View {
         if keyMonitor == nil {
             keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
                 guard viewModel.activeTab == .home else { return event }
+
+                if viewModel.isCreateProjectSheetPresented {
+                    if event.keyCode == 53 { // ESC key
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            viewModel.isCreateProjectSheetPresented = false
+                        }
+                        return nil
+                    }
+                    return event
+                }
 
                 let isEditing = isSearchFocused || (NSApp.keyWindow?.firstResponder is NSTextView)
 

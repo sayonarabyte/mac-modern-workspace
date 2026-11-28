@@ -15,15 +15,13 @@ public struct ChatStreamPaneView: View {
         VStack(spacing: 0) {
             // Header
             HStack(spacing: 8) {
-                Circle()
-                    .fill(viewModel.pendingProposal != nil ? PS2Theme.goldPlus : (viewModel.isExecuting ? PS2Theme.cyanGlow : PS2Theme.emerald))
-                    .frame(width: 8, height: 8)
-                    .shadow(color: viewModel.pendingProposal != nil ? PS2Theme.goldPlus : (viewModel.isExecuting ? PS2Theme.cyanGlow : PS2Theme.emerald), radius: 4)
+                Image(systemName: "bubble.left.and.bubble.right.fill")
+                    .foregroundColor(PS2Theme.cyanGlow)
+                    .font(.system(size: zoomState.fontSize(12)))
 
-                Text(viewModel.statusText.uppercased())
+                Text("AGENT CHAT")
                     .font(.system(size: zoomState.fontSize(11), design: .monospaced).bold())
                     .foregroundColor(.white)
-                    .lineLimit(1)
 
                 Spacer()
 
@@ -31,7 +29,12 @@ public struct ChatStreamPaneView: View {
                     Button("HALT") {
                         viewModel.cancel()
                     }
-                    .buttonStyle(PS2ButtonStyle(isProminent: false))
+                    .font(.system(size: zoomState.fontSize(13)))
+                    .foregroundColor(.white.opacity(0.85))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color.red.opacity(0.35))
+                    .cornerRadius(4)
                 }
 
                 // Shift controls
@@ -58,8 +61,8 @@ public struct ChatStreamPaneView: View {
                 .foregroundColor(.white.opacity(0.6))
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Color.black.opacity(0.4))
+            .frame(height: max(34, round(38 * zoomState.scale)))
+            .background(Color.black.opacity(0.35))
 
             Divider().background(PS2Theme.cardBorder)
 
@@ -67,6 +70,26 @@ public struct ChatStreamPaneView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 14) {
+                        // Project onboarding card for new projects
+                        if viewModel.onboardingState != .idle {
+                            PS2OnboardingCard(viewModel: viewModel)
+                                .id("onboarding_card")
+                        }
+
+                        // Pending architectural graph proposal card
+                        if let graphProposal = viewModel.pendingGraphProposal {
+                            PS2GraphProposalCard(
+                                proposal: graphProposal,
+                                onApprove: {
+                                    viewModel.approveGraphProposal(graphProposal)
+                                },
+                                onReject: { reason in
+                                    viewModel.rejectGraphProposal(graphProposal, reason: reason)
+                                }
+                            )
+                            .id("graph_proposal_card")
+                        }
+
                         ForEach(viewModel.messages) { message in
                             PS2MessageBubble(message: message)
                                 .id(message.id)
@@ -193,6 +216,6 @@ public struct ChatStreamPaneView: View {
             .background(Color.black.opacity(0.35))
         }
         .frame(minWidth: 320, maxWidth: .infinity)
-        .background(PS2Theme.glassBackground)
+        .background(PS2Theme.glassBackground.opacity(0.65))
     }
 }

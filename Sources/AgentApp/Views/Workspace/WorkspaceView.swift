@@ -22,24 +22,22 @@ public struct WorkspaceView: View {
                 HStack(spacing: max(10, round(12 * zoomState.scale))) {
                     if let onBack = onBack {
                         Button(action: onBack) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "chevron.left")
-                                Text("DECK")
-                            }
-                            .font(.system(size: zoomState.fontSize(11), design: .monospaced).bold())
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: zoomState.fontSize(13), weight: .semibold))
+                                .foregroundColor(.white)
                         }
-                        .buttonStyle(PS2ButtonStyle(isProminent: false))
+                        .buttonStyle(.borderless)
+
+                        Text("|")
+                            .font(.system(size: zoomState.fontSize(13)))
+                            .foregroundColor(.white.opacity(0.35))
+                            .padding(.horizontal, 4)
                     }
 
                     // Project indicator
-                    HStack(spacing: 6) {
-                        Image(systemName: "folder.fill")
-                            .foregroundColor(PS2Theme.cyanGlow)
-                            .font(.system(size: zoomState.fontSize(13)))
-                        Text(viewModel.workspaceURL.lastPathComponent)
-                            .font(.system(size: zoomState.fontSize(13), design: .monospaced).bold())
-                            .foregroundColor(.white)
-                    }
+                    Text(viewModel.workspaceURL.lastPathComponent)
+                        .font(.system(size: zoomState.fontSize(13)))
+                        .foregroundColor(.white)
 
                     Spacer()
 
@@ -56,6 +54,10 @@ public struct WorkspaceView: View {
 
                             Button(action: { viewModel.layoutState.togglePane(.chatStream) }) {
                                 Label("Agent Chat", systemImage: viewModel.layoutState.isPaneVisible(.chatStream) ? "checkmark" : "")
+                            }
+
+                            Button(action: { viewModel.layoutState.togglePane(.editorSpace) }) {
+                                Label("Editor Space", systemImage: viewModel.layoutState.isPaneVisible(.editorSpace) ? "checkmark" : "")
                             }
                         }
 
@@ -77,16 +79,8 @@ public struct WorkspaceView: View {
                             Image(systemName: "chevron.down")
                                 .font(.system(size: zoomState.fontSize(9)))
                         }
-                        .font(.system(size: zoomState.fontSize(11), design: .monospaced).bold())
+                        .font(.system(size: zoomState.fontSize(13)))
                         .foregroundColor(.white)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(PS2Theme.royalBlue.opacity(0.35))
-                        .cornerRadius(5)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 5)
-                                .stroke(PS2Theme.cardBorder, lineWidth: 1)
-                        )
                     }
                     .menuStyle(.borderlessButton)
                     .fixedSize()
@@ -99,11 +93,14 @@ public struct WorkspaceView: View {
                     }) {
                         HStack(spacing: 6) {
                             Image(systemName: "terminal.fill")
+                                .foregroundColor(viewModel.layoutState.isTerminalOpen ? PS2Theme.cyanGlow : .white)
                             Text("TERMINAL")
+                                .foregroundColor(viewModel.layoutState.isTerminalOpen ? PS2Theme.cyanGlow : .white)
                         }
-                        .font(.system(size: zoomState.fontSize(11), design: .monospaced).bold())
+                        .font(.system(size: zoomState.fontSize(13)))
                     }
-                    .buttonStyle(PS2ButtonStyle(isProminent: viewModel.layoutState.isTerminalOpen))
+                    .buttonStyle(.borderless)
+                    .fixedSize()
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, max(8, round(10 * zoomState.scale)))
@@ -138,6 +135,8 @@ public struct WorkspaceView: View {
                                 CodeViewerPaneView(viewModel: viewModel)
                             case .chatStream:
                                 ChatStreamPaneView(viewModel: viewModel)
+                            case .editorSpace:
+                                EditorSpaceView(viewModel: viewModel.editorSpaceVM, workspaceViewModel: viewModel)
                             }
                         }
                     }

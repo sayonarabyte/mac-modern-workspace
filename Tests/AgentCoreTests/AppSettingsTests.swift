@@ -19,6 +19,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(settings.inference.baseURL, "http://localhost:11434/v1")
         XCTAssertEqual(settings.inference.model, "gemma4:latest")
         XCTAssertFalse(settings.inference.hasCustomApiKey)
+        XCTAssertEqual(settings.inference.maxTurns, 25)
         XCTAssertNil(settings.lastKnownGoodInference)
     }
 
@@ -31,6 +32,7 @@ final class AppSettingsTests: XCTestCase {
         custom.inference.baseURL = "https://ai.internal.corp/v1"
         custom.inference.model = "qwen2.5-coder-32b"
         custom.inference.hasCustomApiKey = true
+        custom.inference.maxTurns = 45
         custom.lastKnownGoodInference = custom.inference
 
         let encoder = JSONEncoder()
@@ -43,7 +45,21 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(decoded.theme.accentGlowHex, "#FFAA00")
         XCTAssertEqual(decoded.wallpaper.selectedWallpaperID, "test-uuid-1234")
         XCTAssertEqual(decoded.inference.model, "qwen2.5-coder-32b")
+        XCTAssertEqual(decoded.inference.maxTurns, 45)
         XCTAssertEqual(decoded.lastKnownGoodInference?.baseURL, "https://ai.internal.corp/v1")
+    }
+
+    func testLLMInferenceSettingsDecodeWithoutMaxTurnsDefaultsTo25() throws {
+        let json = """
+        {
+            "baseURL": "http://test:1234/v1",
+            "model": "custom-model",
+            "hasCustomApiKey": false
+        }
+        """
+        let decoded = try JSONDecoder().decode(LLMInferenceSettings.self, from: Data(json.utf8))
+        XCTAssertEqual(decoded.maxTurns, 25)
+        XCTAssertEqual(decoded.model, "custom-model")
     }
 
     func testRelativeLuminanceAndContrastRatio() {

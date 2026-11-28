@@ -58,6 +58,20 @@ public final class AppSettingsStore: @unchecked Sendable {
         save(current)
     }
 
+    public func saveBookmarkedWorkspaces(_ paths: [String]) {
+        var current = load()
+        current.bookmarkedWorkspacePaths = paths
+        save(current)
+    }
+
+    public func addBookmarkedWorkspace(_ path: String) {
+        var current = load()
+        if !current.bookmarkedWorkspacePaths.contains(path) {
+            current.bookmarkedWorkspacePaths.append(path)
+            save(current)
+        }
+    }
+
     public func getApiKey() -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,

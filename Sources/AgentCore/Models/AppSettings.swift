@@ -7,19 +7,41 @@ public struct AppSettings: Codable, Sendable, Equatable {
     public var wallpaper: WallpaperSettings
     public var inference: LLMInferenceSettings
     public var lastKnownGoodInference: LLMInferenceSettings?
+    public var bookmarkedWorkspacePaths: [String]
 
     public init(
         version: Int = 1,
         theme: ThemeTokens = .defaultPS2,
         wallpaper: WallpaperSettings = .defaultNebula,
         inference: LLMInferenceSettings = .defaultOllama,
-        lastKnownGoodInference: LLMInferenceSettings? = nil
+        lastKnownGoodInference: LLMInferenceSettings? = nil,
+        bookmarkedWorkspacePaths: [String] = []
     ) {
         self.version = version
         self.theme = theme
         self.wallpaper = wallpaper
         self.inference = inference
         self.lastKnownGoodInference = lastKnownGoodInference
+        self.bookmarkedWorkspacePaths = bookmarkedWorkspacePaths
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case version
+        case theme
+        case wallpaper
+        case inference
+        case lastKnownGoodInference
+        case bookmarkedWorkspacePaths
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.version = try container.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        self.theme = try container.decodeIfPresent(ThemeTokens.self, forKey: .theme) ?? .defaultPS2
+        self.wallpaper = try container.decodeIfPresent(WallpaperSettings.self, forKey: .wallpaper) ?? .defaultNebula
+        self.inference = try container.decodeIfPresent(LLMInferenceSettings.self, forKey: .inference) ?? .defaultOllama
+        self.lastKnownGoodInference = try container.decodeIfPresent(LLMInferenceSettings.self, forKey: .lastKnownGoodInference)
+        self.bookmarkedWorkspacePaths = try container.decodeIfPresent([String].self, forKey: .bookmarkedWorkspacePaths) ?? []
     }
 }
 
@@ -100,20 +122,38 @@ public struct WallpaperSettings: Codable, Sendable, Equatable {
     public static let defaultNebula = WallpaperSettings()
 }
 
-/// Preferences governing local and remote LLM inference connections.
+/// Preferences governing local and remote LLM inference connections and agent turn limits.
 public struct LLMInferenceSettings: Codable, Sendable, Equatable {
     public var baseURL: String
     public var model: String
     public var hasCustomApiKey: Bool
+    public var maxTurns: Int
 
     public init(
         baseURL: String = "http://localhost:11434/v1",
         model: String = "gemma4:latest",
-        hasCustomApiKey: Bool = false
+        hasCustomApiKey: Bool = false,
+        maxTurns: Int = 25
     ) {
         self.baseURL = baseURL
         self.model = model
         self.hasCustomApiKey = hasCustomApiKey
+        self.maxTurns = maxTurns
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case baseURL
+        case model
+        case hasCustomApiKey
+        case maxTurns
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.baseURL = try container.decodeIfPresent(String.self, forKey: .baseURL) ?? "http://localhost:11434/v1"
+        self.model = try container.decodeIfPresent(String.self, forKey: .model) ?? "gemma4:latest"
+        self.hasCustomApiKey = try container.decodeIfPresent(Bool.self, forKey: .hasCustomApiKey) ?? false
+        self.maxTurns = try container.decodeIfPresent(Int.self, forKey: .maxTurns) ?? 25
     }
 
     public static let defaultOllama = LLMInferenceSettings()

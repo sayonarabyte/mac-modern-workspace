@@ -93,4 +93,117 @@ final class WorkspaceFileSystemTests: XCTestCase {
         XCTAssertEqual(subEntries.count, 1)
         XCTAssertEqual(subEntries.first?.name, "main.swift")
     }
+
+    func testValidateDestination_NewFolder() {
+        let parentDir = tempDirectoryURL!
+        let result = WorkspaceFileSystem.validateDestination(parentDirectory: parentDir, projectName: "NewProject123")
+        XCTAssertEqual(result, .clean(isNewFolder: true))
+    }
+
+    func testValidateDestination_ExistingEmptyFolder() throws {
+        let parentDir = tempDirectoryURL!
+        let emptyFolder = parentDir.appendingPathComponent("EmptyFolder")
+        try FileManager.default.createDirectory(at: emptyFolder, withIntermediateDirectories: true)
+
+        let result = WorkspaceFileSystem.validateDestination(parentDirectory: parentDir, projectName: "EmptyFolder")
+        XCTAssertEqual(result, .clean(isNewFolder: false))
+    }
+
+    func testValidateDestination_IgnoredSystemArtifacts() throws {
+        let parentDir = tempDirectoryURL!
+        let folder = parentDir.appendingPathComponent("ArtifactFolder")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data().write(to: folder.appendingPathComponent(".DS_Store"))
+        try Data().write(to: folder.appendingPathComponent(".gitignore"))
+
+        let result = WorkspaceFileSystem.validateDestination(parentDirectory: parentDir, projectName: "ArtifactFolder")
+        XCTAssertEqual(result, .clean(isNewFolder: false))
+    }
+
+    func testValidateDestination_NonEmptyFolder() throws {
+        let parentDir = tempDirectoryURL!
+        let folder = parentDir.appendingPathComponent("OccupiedFolder")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try "print(1)".write(to: folder.appendingPathComponent("main.swift"), atomically: true, encoding: .utf8)
+
+        let result = WorkspaceFileSystem.validateDestination(parentDirectory: parentDir, projectName: "OccupiedFolder")
+        guard case .nonEmpty(let count, let items) = result else {
+            XCTFail("Expected .nonEmpty, got \(result)")
+            return
+        }
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(items, ["main.swift"])
+    }
+
+    func testValidateDestination_InvalidName() {
+        let parentDir = tempDirectoryURL!
+        XCTAssertEqual(WorkspaceFileSystem.validateDestination(parentDirectory: parentDir, projectName: ""), .invalidPath("Project name cannot be empty."))
+        XCTAssertEqual(WorkspaceFileSystem.validateDestination(parentDirectory: parentDir, projectName: "foo/bar"), .invalidPath("Project name contains invalid characters."))
+    }
+
+    func testInitializeProject_SeedsReadme() throws {
+        let parentDir = tempDirectoryURL!
+        let targetURL = try WorkspaceFileSystem.initializeProject(
+            parentDirectory: parentDir,
+            projectName: "SeedTestProject",
+            projectDescription: "A test project description"
+        )
+
+        let readmeURL = targetURL.appendingPathComponent("README.md")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: readmeURL.path))
+        let readmeContent = try String(contentsOf: readmeURL, encoding: .utf8)
+        XCTAssertTrue(readmeContent.contains("# SeedTestProject"))
+        XCTAssertTrue(readmeContent.contains("A test project description"))
+    }
+
+    func testValidateDestination_FolderWithTextFile_ReturnsNonEmpty() throws {
+        let tempDir = tempDirectoryURL!.appendingPathComponent("NonEmptyFolder")
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        try "Sample text file content".write(to: tempDir.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
+
+        let result = WorkspaceFileSystem.validateDestination(destinationURL: tempDir)
+        guard case .nonEmpty(let count, let items) = result else {
+            XCTFail("Expected .nonEmpty, got \(result)")
+            return
+        }
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(items, ["notes.txt"])
+    }
+
+    func testValidateDestination_EmptyFolder_ReturnsClean() throws {
+        let tempDir = tempDirectoryURL!.appendingPathComponent("TrulyEmptyFolder")
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+
+        let result = WorkspaceFileSystem.validateDestination(destinationURL: tempDir)
+        XCTAssertEqual(result, .clean(isNewFolder: false))
+    }
+
+    func testInitializeProject_InNonEmptyFolder_Throws() throws {
+        let tempDir = tempDirectoryURL!.appendingPathComponent("CannotOverwriteFolder")
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        try "Some existing notes".write(to: tempDir.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
+
+        XCTAssertThrowsError(try WorkspaceFileSystem.initializeProject(
+            destinationURL: tempDir,
+            projectName: "FailedProject",
+            projectDescription: "Description"
+        ))
+    }
+
+    func testInitializeProject_InEmptyFolder_Succeeds() throws {
+        let tempDir = tempDirectoryURL!.appendingPathComponent("SucceedEmptyFolder")
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+
+        let targetURL = try WorkspaceFileSystem.initializeProject(
+            destinationURL: tempDir,
+            projectName: "MySuccessProject",
+            projectDescription: "Created in empty folder"
+        )
+
+        let readmeURL = targetURL.appendingPathComponent("README.md")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: readmeURL.path))
+        let content = try String(contentsOf: readmeURL, encoding: .utf8)
+        XCTAssertTrue(content.contains("# MySuccessProject"))
+        XCTAssertTrue(content.contains("Created in empty folder"))
+    }
 }

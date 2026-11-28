@@ -5,6 +5,7 @@ public enum WorkspacePaneType: String, CaseIterable, Identifiable, Codable {
     case fileTree = "Directory"
     case codeViewer = "Code Viewer"
     case chatStream = "Agent Chat"
+    case editorSpace = "Editor Space"
 
     public var id: String { rawValue }
 
@@ -13,6 +14,7 @@ public enum WorkspacePaneType: String, CaseIterable, Identifiable, Codable {
         case .fileTree: return "folder.fill"
         case .codeViewer: return "curlybraces"
         case .chatStream: return "bubble.left.and.bubble.right.fill"
+        case .editorSpace: return "square.split.2x2.fill"
         }
     }
 }

@@ -42,7 +42,7 @@ public struct SettingsView: View {
                             Image(systemName: "chevron.left")
                                 .font(.system(size: zoomState.fontSize(12), weight: .bold))
                             Text("HOME DECK")
-                                .font(.system(size: zoomState.fontSize(11), design: .monospaced).bold())
+                                .font(.system(size: zoomState.fontSize(13)))
                         }
                     }
                     .buttonStyle(PS2ButtonStyle(isProminent: false))
@@ -64,7 +64,7 @@ public struct SettingsView: View {
                                     Image(systemName: tab.iconName)
                                         .font(.system(size: zoomState.fontSize(12)))
                                     Text(tab.rawValue.uppercased())
-                                        .font(.system(size: zoomState.fontSize(11), design: .monospaced).bold())
+                                        .font(.system(size: zoomState.fontSize(13)))
                                 }
                                 .padding(.horizontal, max(10, round(14 * zoomState.scale)))
                                 .padding(.vertical, max(5, round(7 * zoomState.scale)))

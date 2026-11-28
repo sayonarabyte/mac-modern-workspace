@@ -26,6 +26,8 @@ public final class HomeDeckViewModel {
     public var activeTab: AppTab = .home
     public var projectDeckMode: HomeDeckProjectMode = .projects
     public var selectedFileToOpen: URL?
+    public var isCreateProjectSheetPresented: Bool = false
+    public var pendingOnboardingPayload: (projectName: String, projectDescription: String)?
     public var searchQuery: String = "" {
         didSet {
             let matches = filteredWorkspaces
@@ -81,6 +83,24 @@ public final class HomeDeckViewModel {
         activeTab = .workspace
     }
 
+    public func createNewProject(name: String, description: String, destinationURL: URL) throws -> URL {
+        let targetURL = try WorkspaceFileSystem.initializeProject(
+            destinationURL: destinationURL,
+            projectName: name,
+            projectDescription: description
+        )
+        addWorkspace(url: targetURL)
+        AppSettingsStore.shared.addBookmarkedWorkspace(targetURL.path)
+        pendingOnboardingPayload = (name, description)
+        selectWorkspace(url: targetURL)
+        return targetURL
+    }
+
+    public func createNewProject(name: String, description: String, destinationParent: URL) throws -> URL {
+        let targetURL = destinationParent.appendingPathComponent(name)
+        return try createNewProject(name: name, description: description, destinationURL: targetURL)
+    }
+
     public func openFolderDialog() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
@@ -91,10 +111,23 @@ public final class HomeDeckViewModel {
 
         if panel.runModal() == .OK, let url = panel.url {
             addWorkspace(url: url)
+            AppSettingsStore.shared.addBookmarkedWorkspace(url.path)
         }
     }
 
     private func loadDefaultWorkspace() {
+        // First load user bookmarked workspaces
+        let bookmarked = AppSettingsStore.shared.load().bookmarkedWorkspacePaths
+        for path in bookmarked {
+            var isDir: ObjCBool = false
+            if FileManager.default.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue {
+                let url = URL(fileURLWithPath: path)
+                if !knownWorkspaces.contains(url) {
+                    knownWorkspaces.append(url)
+                }
+            }
+        }
+
         let candidates = [
             "/Users/thomas/.gemini/antigravity/scratch/macos-agent-workspace",
             "/Users/thomas/Coding",

@@ -10,6 +10,7 @@ public struct InferenceSettingsTabView: View {
     @State private var baseURLInput: String = ""
     @State private var modelInput: String = ""
     @State private var apiKeyInput: String = ""
+    @State private var maxTurnsInput: String = "25"
     @State private var saveNotice: String?
 
     public init(coordinator: LLMInferenceCoordinator) {
@@ -95,6 +96,54 @@ public struct InferenceSettingsTabView: View {
                                     .stroke(PS2Theme.cardBorder, lineWidth: 1)
                             )
                     }
+
+                    // Agent Chat Turn Limit Input
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("AGENT CHAT TURN LIMIT")
+                                .font(.system(size: zoomState.fontSize(11), design: .monospaced).bold())
+                                .foregroundColor(.white.opacity(0.85))
+                            Spacer()
+                            Text("Default: 25 turns")
+                                .font(.system(size: zoomState.fontSize(9.5), design: .monospaced))
+                                .foregroundColor(.white.opacity(0.45))
+                        }
+
+                        HStack(spacing: 10) {
+                            TextField("25", text: $maxTurnsInput)
+                                .textFieldStyle(.plain)
+                                .font(.system(size: zoomState.fontSize(12), design: .monospaced))
+                                .foregroundColor(.white)
+                                .padding(max(7, round(10 * zoomState.scale)))
+                                .background(Color.black.opacity(0.5))
+                                .cornerRadius(6)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .stroke(PS2Theme.cardBorder, lineWidth: 1)
+                                )
+                                .frame(width: max(100, round(120 * zoomState.scale)))
+
+                            Stepper(
+                                "",
+                                value: Binding(
+                                    get: { Int(maxTurnsInput) ?? coordinator.maxTurns },
+                                    set: { maxTurnsInput = String(max(1, $0)) }
+                                ),
+                                in: 1...1000
+                            )
+                            .labelsHidden()
+
+                            Text("turns per prompt")
+                                .font(.system(size: zoomState.fontSize(11), design: .monospaced))
+                                .foregroundColor(.white.opacity(0.6))
+
+                            Spacer()
+                        }
+
+                        Text("Sets the maximum number of autonomous tool execution loop cycles before halting. Enter any number to set above or below 25.")
+                            .font(.system(size: zoomState.fontSize(9.5), design: .monospaced))
+                            .foregroundColor(.white.opacity(0.45))
+                    }
                 }
                 .padding(max(12, round(18 * zoomState.scale)))
                 .background(
@@ -134,10 +183,13 @@ public struct InferenceSettingsTabView: View {
                     .buttonStyle(PS2ButtonStyle(isProminent: false))
 
                     Button(action: {
+                        let parsedTurns = max(1, Int(maxTurnsInput.trimmingCharacters(in: .whitespaces)) ?? coordinator.maxTurns)
+                        maxTurnsInput = String(parsedTurns)
                         coordinator.saveSettings(
                             baseURL: baseURLInput,
                             model: modelInput,
-                            apiKey: apiKeyInput
+                            apiKey: apiKeyInput,
+                            maxTurns: parsedTurns
                         )
                         saveNotice = "Configuration saved successfully."
                     }) {
@@ -164,6 +216,7 @@ public struct InferenceSettingsTabView: View {
             baseURLInput = coordinator.baseURL
             modelInput = coordinator.model
             apiKeyInput = coordinator.apiKey
+            maxTurnsInput = String(coordinator.maxTurns)
         }
     }
 

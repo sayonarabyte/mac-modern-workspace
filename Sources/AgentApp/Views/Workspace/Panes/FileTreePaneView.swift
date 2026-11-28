@@ -49,8 +49,8 @@ public struct FileTreePaneView: View {
                 .foregroundColor(.white.opacity(0.6))
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Color.black.opacity(0.4))
+            .frame(height: max(34, round(38 * zoomState.scale)))
+            .background(Color.black.opacity(0.35))
 
             Divider().background(PS2Theme.cardBorder)
 
@@ -78,7 +78,7 @@ public struct FileTreePaneView: View {
             }
         }
         .frame(minWidth: 200, maxWidth: .infinity)
-        .background(PS2Theme.glassBackground)
+        .background(PS2Theme.glassBackground.opacity(0.65))
     }
 }
 

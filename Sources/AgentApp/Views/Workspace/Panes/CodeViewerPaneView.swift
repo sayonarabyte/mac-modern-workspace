@@ -14,8 +14,15 @@ public struct CodeViewerPaneView: View {
         VStack(spacing: 0) {
             // Header
             HStack(spacing: 8) {
-                Image(systemName: "curlybraces")
-                    .foregroundColor(PS2Theme.cyanGlow)
+                let iconInfo: (systemName: String, color: Color) = {
+                    if let selectedFile = viewModel.selectedFileURL {
+                        return PS2FileIconHelper.icon(for: selectedFile.lastPathComponent, isDirectory: false)
+                    }
+                    return ("curlybraces", PS2Theme.cyanGlow)
+                }()
+
+                Image(systemName: iconInfo.systemName)
+                    .foregroundColor(iconInfo.color)
                     .font(.system(size: zoomState.fontSize(13)))
 
                 Text(viewModel.selectedFileURL?.lastPathComponent ?? "NO FILE SELECTED")
@@ -60,8 +67,8 @@ public struct CodeViewerPaneView: View {
                 .foregroundColor(.white.opacity(0.6))
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(Color.black.opacity(0.4))
+            .frame(height: max(34, round(38 * zoomState.scale)))
+            .background(Color.black.opacity(0.35))
 
             Divider().background(PS2Theme.cardBorder)
 
@@ -108,10 +115,10 @@ public struct CodeViewerPaneView: View {
                     }
                     .defaultScrollAnchor(.topLeading)
                 }
-                .background(Color.black.opacity(0.25))
+                .background(Color.black.opacity(0.12))
             }
         }
         .frame(minWidth: 260, maxWidth: .infinity)
-        .background(PS2Theme.glassBackground)
+        .background(PS2Theme.glassBackground.opacity(0.65))
     }
 }

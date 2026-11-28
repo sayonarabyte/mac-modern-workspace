@@ -88,10 +88,6 @@ public struct PS2CosmicBackgroundView: View {
                         .frame(width: w, height: h)
                         .clipped()
                         .ignoresSafeArea()
-
-                    // Dark vignette / tint scrim for contrast
-                    Color.black.opacity(themeState.wallpaper.vignetteOpacity)
-                        .ignoresSafeArea()
                 } else {
                     PS2Theme.voidBlack.ignoresSafeArea()
                 }
@@ -168,6 +164,23 @@ public struct PS2CosmicBackgroundView: View {
                     FloatingCube(x: w * 0.70, y: h * 0.38, size: max(45, baseSize * 0.11), rotation: 35, opacity: 0.18)
                     FloatingCube(x: w * 0.74, y: h * 0.80, size: max(35, baseSize * 0.08), rotation: 12, opacity: 0.15)
                     FloatingCube(x: w * 0.21, y: h * 0.84, size: max(38, baseSize * 0.088), rotation: -28, opacity: 0.14)
+                }
+
+                // Dark vignette scrim & radial edge gradient for contrast & depth across all views and wallpapers
+                if themeState.wallpaper.vignetteOpacity > 0.01 {
+                    Color.black.opacity(themeState.wallpaper.vignetteOpacity * 0.7)
+                        .ignoresSafeArea()
+
+                    RadialGradient(
+                        gradient: Gradient(colors: [
+                            Color.clear,
+                            Color.black.opacity(themeState.wallpaper.vignetteOpacity * 0.85)
+                        ]),
+                        center: .center,
+                        startRadius: max(50, baseSize * 0.25),
+                        endRadius: max(200, max(w, h) * 0.68)
+                    )
+                    .ignoresSafeArea()
                 }
             }
         }
@@ -264,23 +277,22 @@ public struct PS2ActiveSelectionBox<Content: View>: View {
 public struct PS2TopRibbonBar: View {
     let activeModel: String
     let turnCount: Int?
+    let probeStatus: DiagnosticStatus
     @Environment(\.zoomState) private var zoomState
 
     @State private var currentTimeString: String = ""
     private let timer = Timer.publish(every: 1.0, on: .main, in: .common).autoconnect()
 
-    public init(activeModel: String = "gemma4:latest", turnCount: Int? = nil) {
+    public init(activeModel: String = "gemma4:latest", turnCount: Int? = nil, probeStatus: DiagnosticStatus = .idle) {
         self.activeModel = activeModel
         self.turnCount = turnCount
+        self.probeStatus = probeStatus
     }
 
     public var body: some View {
         HStack(spacing: max(16, round(24 * zoomState.scale))) {
             // User Profile - All the way to the left
             HStack(spacing: 8) {
-                Circle()
-                    .fill(PS2Theme.cyanGlow)
-                    .frame(width: 8, height: 8)
                 Image(systemName: "person.crop.circle.fill")
                     .foregroundColor(.white.opacity(0.9))
                     .font(.system(size: zoomState.fontSize(18)))
@@ -289,30 +301,22 @@ public struct PS2TopRibbonBar: View {
                     .foregroundColor(.white)
             }
 
-            // Agents / Model status badge
+            // Agents / Model status badge with health indicator dot
+            let isOnline: Bool = {
+                if case .connected = probeStatus { return true }
+                return false
+            }()
             HStack(spacing: 6) {
                 Circle()
-                    .fill(PS2Theme.cyanGlow)
+                    .fill(isOnline ? PS2Theme.emerald : PS2Theme.goldPlus)
                     .frame(width: 7, height: 7)
+                    .shadow(color: isOnline ? PS2Theme.emerald : PS2Theme.goldPlus, radius: 3)
                 Image(systemName: "cpu")
                     .foregroundColor(.white.opacity(0.8))
                     .font(.system(size: zoomState.fontSize(14)))
                 Text(activeModel)
                     .font(.system(size: zoomState.fontSize(13), design: .monospaced).weight(.medium))
                     .foregroundColor(.white.opacity(0.9))
-            }
-
-            // Active turn badge (only shown in workspace during an active execution turn)
-            if let count = turnCount, count > 0 {
-                HStack(spacing: 6) {
-                    Image(systemName: "calendar")
-                        .foregroundColor(PS2Theme.neonPurple)
-                        .font(.system(size: zoomState.fontSize(14)))
-                    Text("Turn \(count)/25")
-                        .font(.system(size: zoomState.fontSize(13), design: .monospaced).weight(.medium))
-                        .foregroundColor(.white.opacity(0.9))
-                }
-                .transition(.opacity.combined(with: .scale))
             }
 
             Spacer()
@@ -401,7 +405,7 @@ public struct PS2ButtonStyle: ButtonStyle {
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: zoomState.fontSize(12), design: .monospaced).bold())
+            .font(.system(size: zoomState.fontSize(13)))
             .padding(.horizontal, max(10, round(16 * zoomState.scale)))
             .padding(.vertical, max(5, round(8 * zoomState.scale)))
             .background(

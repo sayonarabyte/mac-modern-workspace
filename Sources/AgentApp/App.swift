@@ -31,7 +31,8 @@ struct AgentApp: App {
                 // Top PS2 Status Ribbon
                 PS2TopRibbonBar(
                     activeModel: inferenceCoordinator.activeModel,
-                    turnCount: homeDeckVM.activeTab == .workspace ? workspaceVM?.currentTurn : nil
+                    turnCount: homeDeckVM.activeTab == .workspace ? workspaceVM?.currentTurn : nil,
+                    probeStatus: inferenceCoordinator.probeStatus
                 )
 
                 Divider().background(PS2Theme.cardBorder)
@@ -46,17 +47,32 @@ struct AgentApp: App {
                         if let currentVM = workspaceVM {
                             WorkspaceView(viewModel: currentVM, onBack: { withAnimation { homeDeckVM.activeTab = .home } })
                                 .onAppear {
+                                    if let payload = homeDeckVM.pendingOnboardingPayload {
+                                        homeDeckVM.pendingOnboardingPayload = nil
+                                        currentVM.onboardingState = .awaitingDesignChoice(
+                                            projectName: payload.projectName,
+                                            projectDescription: payload.projectDescription
+                                        )
+                                    }
                                     if let fileURL = homeDeckVM.selectedFileToOpen {
                                         homeDeckVM.selectedFileToOpen = nil
                                         currentVM.selectFile(url: fileURL)
                                     }
                                 }
                         } else if let selected = homeDeckVM.selectedWorkspace {
-                            WorkspaceView(viewModel: getOrCreateWorkspaceVM(url: selected), onBack: { withAnimation { homeDeckVM.activeTab = .home } })
+                            let vm = getOrCreateWorkspaceVM(url: selected)
+                            WorkspaceView(viewModel: vm, onBack: { withAnimation { homeDeckVM.activeTab = .home } })
                                 .onAppear {
+                                    if let payload = homeDeckVM.pendingOnboardingPayload {
+                                        homeDeckVM.pendingOnboardingPayload = nil
+                                        vm.onboardingState = .awaitingDesignChoice(
+                                            projectName: payload.projectName,
+                                            projectDescription: payload.projectDescription
+                                        )
+                                    }
                                     if let fileURL = homeDeckVM.selectedFileToOpen {
                                         homeDeckVM.selectedFileToOpen = nil
-                                        workspaceVM?.selectFile(url: fileURL)
+                                        vm.selectFile(url: fileURL)
                                     }
                                 }
                         } else {
@@ -110,11 +126,16 @@ struct AgentApp: App {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                Divider().background(PS2Theme.cardBorder)
+                // Bottom PS2 Action Legend Bar (only displayed on the main Home Deck carousel)
+                if homeDeckVM.activeTab == .home && !homeDeckVM.isCreateProjectSheetPresented {
+                    Divider().background(PS2Theme.cardBorder)
 
-                // Bottom PS2 Action Legend Bar
-                PS2BottomBar()
+                    PS2BottomBar()
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .animation(.easeInOut(duration: 0.2), value: homeDeckVM.activeTab)
+            .animation(.easeInOut(duration: 0.2), value: homeDeckVM.isCreateProjectSheetPresented)
 
             // Floating Zoom HUD Indicator
             if zoomState.isHUDVisible {
@@ -149,6 +170,13 @@ struct AgentApp: App {
         .onAppear {
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
+            Task {
+                await inferenceCoordinator.testConnection(
+                    baseURL: inferenceCoordinator.baseURL,
+                    model: inferenceCoordinator.model,
+                    apiKey: inferenceCoordinator.apiKey
+                )
+            }
             NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
                 if event.modifierFlags.contains(.command) {
                     let chars = event.charactersIgnoringModifiers ?? ""
@@ -184,16 +212,39 @@ struct AgentApp: App {
         .preferredColorScheme(.dark)
         .onChange(of: homeDeckVM.selectedWorkspace) { _, newURL in
             if let newURL = newURL {
+                let vm: WorkspaceViewModel
                 if let wsVM = workspaceVM {
                     wsVM.updateWorkspace(url: newURL)
+                    vm = wsVM
                 } else {
-                    workspaceVM = WorkspaceViewModel(workspaceURL: newURL)
+                    let newVM = WorkspaceViewModel(workspaceURL: newURL)
+                    workspaceVM = newVM
+                    vm = newVM
+                }
+
+                if let payload = homeDeckVM.pendingOnboardingPayload {
+                    homeDeckVM.pendingOnboardingPayload = nil
+                    vm.onboardingState = .awaitingDesignChoice(
+                        projectName: payload.projectName,
+                        projectDescription: payload.projectDescription
+                    )
                 }
 
                 if let wkVM = workshopVM {
                     wkVM.updateWorkspace(url: newURL)
                 } else {
                     workshopVM = WorkshopViewModel(workspaceURL: newURL)
+                }
+            }
+        }
+        .onChange(of: homeDeckVM.activeTab) { oldTab, newTab in
+            if newTab == .home && oldTab != .home {
+                Task {
+                    await inferenceCoordinator.testConnection(
+                        baseURL: inferenceCoordinator.baseURL,
+                        model: inferenceCoordinator.model,
+                        apiKey: inferenceCoordinator.apiKey
+                    )
                 }
             }
         }

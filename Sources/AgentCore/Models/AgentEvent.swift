@@ -17,6 +17,9 @@ public enum AgentEvent: Sendable, Equatable {
     /// A file modification requires human approval before committing to disk.
     case approvalRequired(DiffProposal)
 
+    /// An architectural graph proposal requires human approval before applying.
+    case graphApprovalRequired(GraphDiffProposal)
+
     /// A full turn has completed and the agent is awaiting user interaction.
     case turnFinished
 

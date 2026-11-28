@@ -189,4 +189,147 @@ public final class WorkspaceFileSystem: Sendable {
         }
         try fileManager.copyItem(at: fileURL, to: destinationURL)
     }
+
+    // MARK: - Project Creation & Cleanliness Validation
+
+    /// Result of inspecting whether a proposed destination folder is safe for project initialization.
+    public enum DestinationCleanlinessResult: Sendable, Equatable {
+        case clean(isNewFolder: Bool)
+        case nonEmpty(itemCount: Int, nonHiddenItems: [String])
+        case permissionDenied(String)
+        case invalidPath(String)
+    }
+
+    /// System and VCS artifacts ignored when verifying if a target folder is clean for project initialization.
+    public static let ignoredSystemArtifacts: Set<String> = [
+        ".ds_store",
+        ".localized",
+        ".trashes",
+        ".spotlight-v100",
+        ".fseventsd",
+        ".git",
+        ".gitignore"
+    ]
+
+    /// Validates whether a proposed destination directory is clean.
+    public static func validateDestination(
+        destinationURL: URL
+    ) -> DestinationCleanlinessResult {
+        let targetURL = destinationURL.standardizedFileURL
+        let fileManager = FileManager.default
+
+        var isDir: ObjCBool = false
+        if !fileManager.fileExists(atPath: targetURL.path, isDirectory: &isDir) {
+            let parent = targetURL.deletingLastPathComponent()
+            if fileManager.isWritableFile(atPath: parent.path) {
+                return .clean(isNewFolder: true)
+            } else {
+                return .permissionDenied("Parent directory '\(parent.lastPathComponent)' is not writable.")
+            }
+        }
+
+        guard isDir.boolValue else {
+            return .invalidPath("Target path is an existing file, not a directory.")
+        }
+
+        do {
+            let entries = try fileManager.contentsOfDirectory(
+                at: targetURL,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: []
+            )
+
+            let nonIgnored = entries.filter { item in
+                let name = item.lastPathComponent.lowercased()
+                return !ignoredSystemArtifacts.contains(name) && !name.hasPrefix(".")
+            }
+
+            if nonIgnored.isEmpty {
+                return .clean(isNewFolder: false)
+            } else {
+                let sampleNames = Array(nonIgnored.prefix(3).map { $0.lastPathComponent })
+                return .nonEmpty(itemCount: nonIgnored.count, nonHiddenItems: sampleNames)
+            }
+        } catch {
+            return .permissionDenied("Cannot inspect destination: \(error.localizedDescription)")
+        }
+    }
+
+    /// Convenience wrapper validating <parentDirectory>/<projectName>.
+    public static func validateDestination(
+        parentDirectory: URL,
+        projectName: String
+    ) -> DestinationCleanlinessResult {
+        let trimmedName = projectName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            return .invalidPath("Project name cannot be empty.")
+        }
+
+        if trimmedName.contains("/") || trimmedName.contains(":") || trimmedName.hasPrefix(".") {
+            return .invalidPath("Project name contains invalid characters.")
+        }
+
+        let targetURL = parentDirectory.appendingPathComponent(trimmedName).standardizedFileURL
+        return validateDestination(destinationURL: targetURL)
+    }
+
+    /// Atomically initializes a new project directory with a foundational README.md.
+    public static func initializeProject(
+        destinationURL: URL,
+        projectName: String,
+        projectDescription: String
+    ) throws -> URL {
+        let trimmedName = projectName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            throw FileSystemError.accessDenied("Project name cannot be empty.")
+        }
+
+        let targetURL = destinationURL.standardizedFileURL
+        let fileManager = FileManager.default
+
+        // Defensively verify destination is clean
+        let cleanliness = validateDestination(destinationURL: targetURL)
+        switch cleanliness {
+        case .clean:
+            break
+        case .nonEmpty(let count, let items):
+            throw FileSystemError.fileAlreadyExists("Cannot initialize project in non-empty directory (contains \(count) item(s): [\(items.joined(separator: ", "))]).")
+        case .permissionDenied(let reason):
+            throw FileSystemError.accessDenied(reason)
+        case .invalidPath(let reason):
+            throw FileSystemError.accessDenied(reason)
+        }
+
+        if !fileManager.fileExists(atPath: targetURL.path) {
+            try fileManager.createDirectory(at: targetURL, withIntermediateDirectories: true)
+        }
+
+        let readmeURL = targetURL.appendingPathComponent("README.md")
+        if !fileManager.fileExists(atPath: readmeURL.path) {
+            let desc = projectDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+            let initialContent: String
+            if desc.isEmpty {
+                initialContent = "# \(trimmedName)\n\n"
+            } else {
+                initialContent = "# \(trimmedName)\n\n\(desc)\n"
+            }
+            try initialContent.write(to: readmeURL, atomically: true, encoding: .utf8)
+        }
+
+        return targetURL
+    }
+
+    /// Backward-compatible overload resolving parentDirectory / projectName.
+    public static func initializeProject(
+        parentDirectory: URL,
+        projectName: String,
+        projectDescription: String
+    ) throws -> URL {
+        let trimmedName = projectName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedName.isEmpty else {
+            throw FileSystemError.accessDenied("Project name cannot be empty.")
+        }
+        let targetURL = parentDirectory.appendingPathComponent(trimmedName).standardizedFileURL
+        return try initializeProject(destinationURL: targetURL, projectName: trimmedName, projectDescription: projectDescription)
+    }
 }

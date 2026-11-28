@@ -66,8 +66,8 @@ public struct TerminalPaneView: View {
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(Color.black.opacity(0.55))
+            .frame(height: max(34, round(38 * zoomState.scale)))
+            .background(Color.black.opacity(0.35))
 
             Divider().background(PS2Theme.cardBorder)
 
@@ -85,7 +85,7 @@ public struct TerminalPaneView: View {
                     }
                     .padding(10)
                 }
-                .background(Color.black.opacity(0.65))
+                .background(Color.black.opacity(0.35))
                 .onChange(of: runner.outputHistory.count) { _, count in
                     if count > 0 {
                         proxy.scrollTo(count - 1, anchor: .bottom)
@@ -122,7 +122,7 @@ public struct TerminalPaneView: View {
             .background(Color.black.opacity(0.45))
         }
         .frame(height: max(180, round(220 * zoomState.scale)))
-        .background(PS2Theme.glassBackground)
+        .background(PS2Theme.glassBackground.opacity(0.65))
     }
 
     private func executeCurrentCommand() {
