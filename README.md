@@ -13,11 +13,6 @@ A native macOS autonomous coding assistant environment designed for a modern wor
 ## Key Features
 
 ### 1. Console UI
-Navigate across your projects, recent files, skills, backups, and settings using console-style arrow key (`←` / `→`) ribbons with instant search and responsive proportional window scaling.
-* **Dual Project Navigation**: Seamlessly toggle between bookmarked repositories and live files in the active directory.
-* **Translucent Project Initializer**: In-window modal overlay verifying folder cleanliness, seeding architectural specs, and isolating keyboard events.
-* **Real-Time Ribbon Diagnostics**: Dynamic `LLM READY` / `LLM OFFLINE` indicator and live hardware clocks.
-
 <p align="center">
   <img width="1701" height="937" alt="Screenshot 2026-11-28 at 4 18 42 PM" src="https://github.com/user-attachments/assets/bdd8780f-8f9e-4a9b-bdf0-7c69bca3567e" />
 
