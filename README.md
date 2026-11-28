@@ -61,33 +61,17 @@ A spatial architecture workbench rendering system topographies against the cosmi
 
 <!-- IMAGE PLACEHOLDER: EDITOR SPACE CANVAS -->
 <p align="center">
-  <img src="assets/screenshots/editor-space.png" alt="2D Editor Space Canvas" width="90%" />
+  <img width="1114" height="798" alt="Screenshot 2026-11-28 at 4 49 02 PM" src="https://github.com/user-attachments/assets/604319bc-aea0-42f0-aeec-d13c56d283e4" />
   <br />
-  <em>📐 Visual node-and-wire architecture editor with cubic Bézier dataflow splines and Tier 1 encapsulation docks.</em>
 </p>
 
 ---
 
-### 4. Human-in-the-Loop File Approval Gate
-* **Zero Unilateral Disk Mutations**: All write operations (`edit_file`, `create_file`) suspend the agent loop via Swift continuations.
-* **Visual Diff Cards (`PS2ApprovalCard`)**: Inspect side-by-side or chunked file diffs directly inside the conversation stream.
-* **Deterministic Rollbacks**: Timestamped snapshot archives saved automatically in `.agent/backups/` before any applied edit.
 
-<!-- IMAGE PLACEHOLDER: APPROVAL CARD -->
-<p align="center">
-  <img src="assets/screenshots/approval-gate.png" alt="Human-in-the-Loop Diff Approval Card" width="85%" />
-  <br />
-  <em>🔒 Inline visual diff review card requiring explicit user approval before files are committed to disk.</em>
-</p>
-
----
 
 ###  5. Settings, Customization & LLM Routing
-* **Memory-Bounded Wallpaper Library**: Import custom images decoded down to 1080p with a strict `<75MB` process memory footprint and 15MB aggregate cache.
-* **Dynamic Contrast-Safe Themes**: Real-time WCAG 2.1 gamma contrast warning badges and emergency reset shortcut (`⌘ + ⌥ + 0`).
-* **Flexible Inference Routing**: Non-blocking connectivity for local [Ollama](https://ollama.ai) (e.g. Gemma, Llama) and OpenAI-compatible endpoints.
 <img width="856" height="469" alt="Screenshot 2026-11-28 at 4 19 20 PM copy" src="https://github.com/user-attachments/assets/f8c9ea73-d158-495c-8680-ec35808514ef" />
----
+
 
 ## ⌨️ Essential Keyboard Shortcuts
 
