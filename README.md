@@ -1,4 +1,4 @@
-# PS2 Cosmic Agent Workspace
+# Modern Agent Workspace
 
 [![Swift 6](https://img.shields.io/badge/Swift-6.0-orange.svg?style=flat-square)](https://swift.org)
 [![Platform](https://img.shields.io/badge/Platform-macOS%2014.0%2B-blue.svg?style=flat-square)](https://apple.com/macos)
