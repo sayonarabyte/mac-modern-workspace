@@ -1,3 +1,4 @@
+
 # Modern Agent Workspace
 
 [![Swift 6](https://img.shields.io/badge/Swift-6.0-orange.svg?style=flat-square)](https://swift.org)
@@ -85,7 +86,7 @@ A spatial architecture workbench rendering system topographies against the cosmi
 * **Memory-Bounded Wallpaper Library**: Import custom images decoded down to 1080p with a strict `<75MB` process memory footprint and 15MB aggregate cache.
 * **Dynamic Contrast-Safe Themes**: Real-time WCAG 2.1 gamma contrast warning badges and emergency reset shortcut (`⌘ + ⌥ + 0`).
 * **Flexible Inference Routing**: Non-blocking connectivity for local [Ollama](https://ollama.ai) (e.g. Gemma, Llama) and OpenAI-compatible endpoints.
-
+<img width="856" height="469" alt="Screenshot 2026-11-28 at 4 19 20 PM copy" src="https://github.com/user-attachments/assets/f8c9ea73-d158-495c-8680-ec35808514ef" />
 ---
 
 ## ⌨️ Essential Keyboard Shortcuts
