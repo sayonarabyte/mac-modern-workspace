@@ -13,8 +13,6 @@ Inspired by the iconic dark cosmic aesthetic and XMB carousel of the PlayStation
 <!-- IMAGE PLACEHOLDER: HERO -->
 <p align="center">
 <img width="860" height="468" alt="Screenshot 2026-11-28 at 4 19 07 PM" src="https://github.com/user-attachments/assets/8c27ab25-b832-4e6b-8f48-1cf865e0437b" />
-  <br />
-  <em>✨ Multi-pane developer workspace running the dark cosmic nebula background, code viewer, live agent chat, and embedded terminal drawer.</em>
 </p>
 
 ---
@@ -30,9 +28,8 @@ Navigate across your projects, recent files, skills, backups, and settings using
 
 <!-- IMAGE PLACEHOLDER: HOME DECK CAROUSEL -->
 <p align="center">
-  <img src="assets/screenshots/home-deck.png" alt="XMB Home Deck Ribbon Carousel" width="90%" />
-  <br />
-  <em>The XMB horizontal ribbon menu for project selection, settings, and workspace navigation.</em>
+  <img width="1701" height="937" alt="Screenshot 2026-11-28 at 4 18 42 PM" src="https://github.com/user-attachments/assets/bdd8780f-8f9e-4a9b-bdf0-7c69bca3567e" />
+
 </p>
 
 ---
@@ -46,7 +43,8 @@ A flexible, high-density development workspace equipped with:
 
 <!-- IMAGE PLACEHOLDER: MULTI-PANE WORKSPACE -->
 <p align="center">
-  <img src="assets/screenshots/multi-pane-workspace.png" alt="Multi-Pane Workspace Layout" width="90%" />
+  <img width="1704" height="878" alt="Screenshot 2026-11-28 at 4 23 34 PM" src="https://github.com/user-attachments/assets/bc10de10-1028-4ae3-aada-1d5c4d92c8ac" />
+
   <br />
   <em>🖥️ Cohesive multi-pane developer environment with file tree, code viewer, and interactive terminal drawer.</em>
 </p>
