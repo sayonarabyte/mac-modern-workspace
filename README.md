@@ -4,7 +4,7 @@
 [![Platform](https://img.shields.io/badge/Platform-macOS%2014.0%2B-blue.svg?style=flat-square)](https://apple.com/macos)
 [![License](https://img.shields.io/badge/License-MIT-lightgrey.svg?style=flat-square)](LICENSE)
 
-A native macOS autonomous coding assistant environment crafted with **pure Swift 6**, **SwiftUI**, and **zero third-party dependencies**. 
+A native macOS autonomous coding assistant environment designed for a modern workflow. 
 
 Inspired by the iconic dark cosmic aesthetic and XMB carousel of the PlayStation 2, the workspace pairs nostalgic console visuals with modern developer power: zero-idle CPU overhead, continuation-gated file mutations, an interactive 2D system architect canvas, and local or remote LLM inference.
 
